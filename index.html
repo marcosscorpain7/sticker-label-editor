@@ -1,0 +1,3182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Interactive A4 sticker sheet editor and printer for Oddy ST-84 (84 labels/sheet, 46x11 mm) with bulk fill, sequences, logos, and printer calibration.">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.json">
+<title>Oddy ST-84 Label Studio (46×11 mm · 84/Sheet A4)</title>
+<style>
+  :root {
+    --bg-app: #eef1f5;
+    --bg-panel: #ffffff;
+    --bg-muted: #f6f8fb;
+    --border: #d8dee8;
+    --border-strong: #b8c2d1;
+    --text: #162032;
+    --text-muted: #5a667a;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --success: #15803d;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-sheet: 0 10px 30px rgba(15, 23, 42, 0.14), 0 1px 4px rgba(15, 23, 42, 0.08);
+
+    /* Dynamic calibration CSS variables (updated by JS) */
+    --top-margin: 18.5mm;
+    --left-margin: 4.65mm;
+    --label-w: 47mm;
+    --label-h: 10.95mm;
+    --h-gap: 3.9mm;
+    --v-gap: 1.55mm;
+    --offset-x: 0mm;
+    --offset-y: 0mm;
+    --corner-r: 1.5mm;
+    --zoom: 1;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg-app);
+  }
+
+  /* App Shell */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Top Toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 6px;
+  }
+  .brand-badge {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    letter-spacing: 0.03em;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.1;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .tb-sep {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+
+  .tb-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  button, select, input, textarea {
+    font-family: inherit;
+    font-size: 12px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--bg-muted);
+    border-color: #94a3b8;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .btn.btn-warn-active {
+    background: var(--warn-soft);
+    border-color: var(--warn);
+    color: #92400e;
+    font-weight: 600;
+  }
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
+  }
+  .btn-danger {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+  }
+  .btn-sm {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .btn-icon {
+    width: 30px;
+    padding: 0;
+  }
+  .btn-icon.btn-sm {
+    width: 26px;
+  }
+
+  .page-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 0 6px;
+    color: var(--text);
+    min-width: 72px;
+    text-align: center;
+  }
+
+  .tb-spacer {
+    flex: 1;
+  }
+
+  /* Dropdown Menu for Templates / File */
+  .dropdown {
+    position: relative;
+    display: inline-block;
+  }
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 260px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    padding: 6px;
+    z-index: 100;
+  }
+  .dropdown.open .dropdown-menu {
+    display: block;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    background: transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .menu-item:hover {
+    background: var(--bg-muted);
+  }
+  .menu-item.danger {
+    color: var(--danger);
+  }
+  .menu-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 5px 0;
+  }
+  .menu-heading {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 4px 10px 2px;
+  }
+  .saved-tpl-list {
+    max-height: 170px;
+    overflow-y: auto;
+  }
+  .tpl-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+  }
+  .tpl-row .tpl-load {
+    flex: 1;
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 5px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tpl-row .tpl-load:hover {
+    background: var(--bg-muted);
+  }
+  .tpl-row .tpl-del {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 3px 6px;
+    border-radius: 4px;
+  }
+  .tpl-row .tpl-del:hover {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  /* Main Workspace */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Center Canvas Area */
+  .canvas-area {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 20px 36px;
+    display: block;
+    position: relative;
+  }
+
+  .canvas-hint-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 5px 12px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    backdrop-filter: blur(4px);
+  }
+  .canvas-hint-bar strong {
+    color: var(--text);
+  }
+
+  /* Zoom Frame ensures exact scrollbox dimensions when CSS scaled */
+  .sheet-zoom-outer {
+    position: relative;
+    width: calc((210mm + 16mm) * var(--zoom));
+    height: calc((297mm + 16mm) * var(--zoom));
+    margin: 0 auto;
+    flex-shrink: 0;
+  }
+
+  .sheet-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(210mm + 16mm);
+    height: calc(297mm + 16mm);
+    padding: 10mm 6mm 6mm 10mm;
+    transform: scale(var(--zoom));
+    transform-origin: top left;
+    user-select: none;
+  }
+
+  /* Column & Row Headers (screen-only) */
+  .all-corner-btn {
+    position: absolute;
+    top: 2mm;
+    left: 2mm;
+    width: 7mm;
+    height: 6.5mm;
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 700;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .all-corner-btn:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .col-headers {
+    position: absolute;
+    top: 2mm;
+    left: calc(10mm + var(--left-margin) + var(--offset-x));
+    display: grid;
+    grid-template-columns: repeat(4, var(--label-w));
+    column-gap: var(--h-gap);
+    height: 6.5mm;
+  }
+  .col-hdr-btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 600;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .col-hdr-btn:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .row-headers {
+    position: absolute;
+    top: calc(10mm + var(--top-margin) + var(--offset-y));
+    left: 2mm;
+    display: grid;
+    grid-template-rows: repeat(21, var(--label-h));
+    row-gap: var(--v-gap);
+    width: 7mm;
+  }
+  .row-hdr-btn {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--text-muted);
+    font-size: 8.5px;
+    font-weight: 600;
+    border-radius: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .row-hdr-btn:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  /* Physical A4 Sheet */
+  .a4-sheet {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    box-shadow: var(--shadow-sheet);
+    overflow: hidden;
+  }
+
+  /* Screen-only Oddy branding marks mirroring the physical sticker sheet */
+  .sheet-watermark-top {
+    position: absolute;
+    top: 4.5mm;
+    left: 7mm;
+    right: 7mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 7.5pt;
+    color: #dc2626;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+  .sheet-watermark-bottom {
+    position: absolute;
+    bottom: 4.5mm;
+    left: 7mm;
+    right: 7mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 7.5pt;
+    color: #dc2626;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
+  /* 4 x 21 Label Grid */
+  .label-grid {
+    position: absolute;
+    top: calc(var(--top-margin) + var(--offset-y));
+    left: calc(var(--left-margin) + var(--offset-x));
+    display: grid;
+    grid-template-columns: repeat(4, var(--label-w));
+    grid-template-rows: repeat(21, var(--label-h));
+    column-gap: var(--h-gap);
+    row-gap: var(--v-gap);
+  }
+
+  .label-cell {
+    position: relative;
+    width: var(--label-w);
+    height: var(--label-h);
+    border-radius: var(--corner-r);
+    border: 0.25mm dashed #cbd5e1;
+    background: #ffffff;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.08s;
+  }
+  .a4-sheet.hide-guides .label-cell {
+    border-color: transparent;
+  }
+  .label-cell:hover {
+    border-color: #60a5fa;
+  }
+  .label-cell.selected {
+    border: 0.45mm solid var(--primary) !important;
+    box-shadow: 0 0 0 0.4mm rgba(37, 99, 235, 0.22);
+    z-index: 2;
+  }
+
+  /* Skipped / Used state (screen-only visual) */
+  .label-cell.skipped {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      #f8fafc,
+      #f8fafc 2mm,
+      #e2e8f0 2mm,
+      #e2e8f0 3.2mm
+    );
+    border-style: dotted;
+    border-color: #94a3b8;
+    opacity: 0.72;
+  }
+  .label-cell.skipped .cell-inner {
+    opacity: 0.25;
+  }
+  .used-pill {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .label-cell.skipped .used-pill {
+    display: flex;
+  }
+  .used-pill span {
+    background: rgba(51, 65, 85, 0.85);
+    color: #fff;
+    font-size: 5.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 0.5mm 1.8mm;
+    border-radius: 2px;
+  }
+
+  /* Overflow warning dot */
+  .overflow-dot {
+    display: none;
+    position: absolute;
+    top: 0.5mm;
+    right: 0.5mm;
+    width: 2mm;
+    height: 2mm;
+    border-radius: 50%;
+    background: #f59e0b;
+    border: 0.2mm solid #fff;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .label-cell.is-overflow:not(.skipped) .overflow-dot {
+    display: block;
+  }
+
+  /* Cell Inner Layout (shared conceptually with print cells) */
+  .cell-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1.2mm;
+    overflow: hidden;
+  }
+  .cell-inner.logo-right {
+    flex-direction: row-reverse;
+  }
+  .cell-logo {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 42%;
+  }
+  .cell-logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .cell-text {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  /* Inline editor textarea inside cell on double-click */
+  .inline-cell-editor {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 0.8mm 1.2mm;
+    margin: 0;
+    background: rgba(255, 255, 255, 0.97);
+    color: var(--text);
+    z-index: 10;
+    overflow: auto;
+  }
+
+  /* Right Inspector Panel */
+  .inspector {
+    width: 375px;
+    flex-shrink: 0;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-muted);
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.12s, background 0.12s;
+  }
+  .tab-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.5);
+  }
+  .tab-btn.active {
+    color: var(--primary);
+    background: #fff;
+    border-bottom-color: var(--primary);
+  }
+
+  .tab-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tab-body.active {
+    display: flex;
+  }
+
+  .panel-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .card-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .field-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .input, select.input, textarea.input {
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 5px 8px;
+    background: #fff;
+    color: var(--text);
+  }
+  .input:focus, select.input:focus, textarea.input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  }
+  textarea.input {
+    resize: vertical;
+    line-height: 1.35;
+  }
+
+  .btn-group {
+    display: inline-flex;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .btn-group button {
+    border: none;
+    border-right: 1px solid var(--border);
+    background: #fff;
+    padding: 4px 8px;
+    height: 27px;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text);
+    flex: 1;
+  }
+  .btn-group button:last-child {
+    border-right: none;
+  }
+  .btn-group button:hover {
+    background: var(--bg-muted);
+  }
+  .btn-group button.active {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .swatch-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatch:hover {
+    transform: scale(1.08);
+  }
+
+  .logo-library {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .logo-chip {
+    position: relative;
+    width: 44px;
+    height: 32px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 3px;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-chip.active {
+    border: 2px solid var(--primary);
+    background: var(--primary-soft);
+  }
+  .logo-chip img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .logo-chip-del {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: none;
+    background: var(--danger);
+    color: #fff;
+    font-size: 9px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .logo-chip:hover .logo-chip-del {
+    display: flex;
+  }
+
+  .preview-box {
+    background: var(--bg-muted);
+    border: 1px dashed var(--border-strong);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .status-banner {
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+  .status-banner.ok {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+  .status-banner.warn {
+    background: var(--warn-soft);
+    border: 1px solid #fde68a;
+    color: #92400e;
+  }
+  .status-banner.err {
+    background: var(--danger-soft);
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #0f172a;
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 999;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Print Root (hidden on screen, rendered ONLY during print) */
+  #print-root {
+    display: none;
+  }
+
+  /* =========================================================
+     PRINT STYLES (Exact Physical A4 210mm x 297mm Output)
+     ========================================================= */
+  @page {
+    size: 210mm 297mm;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 210mm !important;
+      background: #ffffff !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    .app-shell,
+    .toast {
+      display: none !important;
+    }
+
+    #print-root {
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .print-sheet {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #ffffff;
+      page-break-after: always;
+      break-after: page;
+    }
+    .print-sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .print-grid {
+      position: absolute;
+      top: calc(var(--top-margin) + var(--offset-y));
+      left: calc(var(--left-margin) + var(--offset-x));
+      display: grid;
+      grid-template-columns: repeat(4, var(--label-w));
+      grid-template-rows: repeat(21, var(--label-h));
+      column-gap: var(--h-gap);
+      row-gap: var(--v-gap);
+    }
+
+    .print-cell {
+      width: var(--label-w);
+      height: var(--label-h);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Test Alignment Grid Styling */
+    body.printing-test-grid .print-cell {
+      border: 0.2mm solid #475569;
+      border-radius: var(--corner-r);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .test-cell-label {
+      font-size: 6pt;
+      color: #64748b;
+      font-family: Arial, sans-serif;
+    }
+    .test-crosshair-h {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 0.15mm;
+      background: rgba(100, 116, 139, 0.35);
+    }
+    .test-crosshair-v {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 0.15mm;
+      background: rgba(100, 116, 139, 0.35);
+    }
+    .test-ruler-bar {
+      position: absolute;
+      top: 4mm;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1mm;
+      font-family: Arial, sans-serif;
+      font-size: 7pt;
+      color: #1e293b;
+    }
+    .test-ruler-line {
+      width: 50mm;
+      height: 2.5mm;
+      border-left: 0.35mm solid #0f172a;
+      border-right: 0.35mm solid #0f172a;
+      border-bottom: 0.35mm solid #0f172a;
+    }
+    .test-footer-note {
+      position: absolute;
+      bottom: 4mm;
+      left: 10mm;
+      right: 10mm;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      font-size: 7pt;
+      color: #334155;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- TOP TOOLBAR -->
+  <header class="toolbar">
+    <div class="brand">
+      <span class="brand-badge">ST-84</span>
+      <div>
+        <div class="brand-title">Oddy ST-84 Label Studio</div>
+        <div class="brand-sub">A4 · 46 × 11 mm · 84 Labels/Sheet</div>
+      </div>
+    </div>
+
+    <div class="tb-sep"></div>
+
+    <div class="tb-group">
+      <button class="btn btn-icon" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+      <button class="btn btn-icon" id="btn-redo" title="Redo (Ctrl+Y)" disabled>↷</button>
+    </div>
+
+    <div class="tb-sep"></div>
+
+    <div class="tb-group">
+      <button class="btn btn-icon btn-sm" id="btn-prev-page" title="Previous Page">◀</button>
+      <span class="page-pill" id="page-indicator">Page 1 / 1</span>
+      <button class="btn btn-icon btn-sm" id="btn-next-page" title="Next Page">▶</button>
+      <button class="btn btn-sm" id="btn-add-page" title="Add Blank A4 Page">+ Page</button>
+      <button class="btn btn-sm" id="btn-dup-page" title="Duplicate Current Page">Duplicate</button>
+      <button class="btn btn-sm btn-danger" id="btn-del-page" title="Delete Current Page" disabled>Delete</button>
+    </div>
+
+    <div class="tb-sep"></div>
+
+    <div class="tb-group">
+      <button class="btn btn-icon btn-sm" id="btn-zoom-out" title="Zoom Out">−</button>
+      <select class="input" id="zoom-select" style="width: 72px; height: 26px; padding: 0 4px;">
+        <option value="0.75">75%</option>
+        <option value="1" selected>100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="1.85">185%</option>
+      </select>
+      <button class="btn btn-icon btn-sm" id="btn-zoom-in" title="Zoom In">+</button>
+    </div>
+
+    <div class="tb-sep"></div>
+
+    <div class="tb-group">
+      <button class="btn btn-sm" id="btn-toggle-guides" title="Show/hide label die-cut outlines on screen">Guides: On</button>
+      <button class="btn btn-sm" id="btn-skip-brush" title="Click or drag across stickers to mark/unmark them as already peeled/used">Skip Used Brush</button>
+    </div>
+
+    <div class="tb-spacer"></div>
+
+    <div class="dropdown" id="tpl-dropdown">
+      <button class="btn btn-sm" id="btn-tpl-menu">Templates &amp; File ▾</button>
+      <div class="dropdown-menu">
+        <div class="menu-heading">Saved Browser Templates</div>
+        <button class="menu-item" id="menu-save-tpl">＋ Save Current as Template…</button>
+        <div class="saved-tpl-list" id="saved-tpl-list"></div>
+        <div class="menu-divider"></div>
+        <div class="menu-heading">JSON Backup</div>
+        <button class="menu-item" id="menu-export-json">⬇ Export Sheet (.json)</button>
+        <button class="menu-item" id="menu-import-json">⬆ Import Sheet (.json)…</button>
+        <div class="menu-divider"></div>
+        <button class="menu-item danger" id="menu-clear-page">Clear Current Page Labels</button>
+        <button class="menu-item danger" id="menu-reset-all">Reset Everything</button>
+      </div>
+    </div>
+    <input type="file" id="import-json-input" accept=".json,application/json" style="display:none">
+
+    <div class="tb-group">
+      <select class="input" id="print-scope-select" style="width: 112px; height: 30px;" title="Print Scope">
+        <option value="all">All Pages</option>
+        <option value="current">Current Page</option>
+      </select>
+      <button class="btn" id="btn-print-test" title="Print alignment test outlines on plain A4 paper">Test Grid</button>
+      <button class="btn btn-primary" id="btn-print" title="Print stickers or Save as A4 PDF (Set Scale: 100%, Margins: None)">🖨 Print / PDF</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- CENTER INTERACTIVE A4 CANVAS -->
+    <section class="canvas-area" id="canvas-area">
+      <div class="canvas-hint-bar">
+        <span><strong>Click / Drag</strong> to select</span>
+        <span>•</span>
+        <span><strong>Double-click</strong> sticker to type inline</span>
+        <span>•</span>
+        <span><strong>Row / Col headers</strong> select full row/column</span>
+        <span>•</span>
+        <span>Print tip: <strong>A4 · Scale 100% · Margins: None</strong></span>
+      </div>
+
+      <div class="sheet-zoom-outer" id="sheet-zoom-outer">
+        <div class="sheet-frame" id="sheet-frame">
+          <button class="all-corner-btn" id="btn-select-all-corner" title="Select all 84 labels on this page">ALL</button>
+          <div class="col-headers" id="col-headers"></div>
+          <div class="row-headers" id="row-headers"></div>
+
+          <div class="a4-sheet" id="a4-sheet">
+            <div class="sheet-watermark-top">
+              <span>Laser, Inkjet &amp; Copier Label ST-84 A4 &nbsp;&nbsp; 46mm × 11mm × 84</span>
+              <span style="font-weight:700;">Oddy®</span>
+            </div>
+            <div class="label-grid" id="label-grid"></div>
+            <div class="sheet-watermark-bottom">
+              <span>www.oddyindia.com</span>
+              <span style="font-weight:600;">ST-84 A4</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT DOCKED INSPECTOR & BULK TOOLS -->
+    <aside class="inspector">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="edit">Edit &amp; Style</button>
+        <button class="tab-btn" data-tab="bulk">Bulk Fill</button>
+        <button class="tab-btn" data-tab="cal">Calibration</button>
+      </div>
+
+      <!-- TAB 1: EDIT & STYLE -->
+      <div class="tab-body active" id="tab-edit">
+        <div class="sel-badge" id="sel-badge">Page 1 · R1C1 selected</div>
+
+        <div class="field-row" style="flex-wrap: wrap; gap: 5px;">
+          <button class="btn btn-sm" id="btn-sel-all">Select All (84)</button>
+          <button class="btn btn-sm" id="btn-sel-nonempty">Non-Empty</button>
+          <button class="btn btn-sm" id="btn-sel-invert">Invert</button>
+          <button class="btn btn-sm" id="btn-toggle-used">Toggle Used</button>
+          <button class="btn btn-sm btn-danger" id="btn-clear-sel">Clear Text</button>
+        </div>
+
+        <!-- Text Content Card -->
+        <div class="panel-card">
+          <div class="card-title">
+            <span>Sticker Text (1–3 lines)</span>
+            <button class="btn btn-sm" id="btn-insert-date" style="height:22px; font-size:11px;">+ Today's Date</button>
+          </div>
+          <div class="field">
+            <textarea class="input" id="edit-text" rows="3" placeholder="Type sticker text… (Enter for new line)"></textarea>
+          </div>
+          <div class="field-row" style="justify-content: space-between;">
+            <div class="field-row" style="gap:4px;">
+              <label style="font-size:11px; color:var(--text-muted);">Date fmt:</label>
+              <select class="input" id="quick-date-fmt" style="width:118px; height:25px; padding:2px 5px; font-size:11px;">
+                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                <option value="DD-MMM-YYYY">DD-MMM-YYYY</option>
+                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+              </select>
+            </div>
+            <button class="btn btn-sm btn-primary" id="btn-apply-text" style="display:none;">Apply Text to Selected</button>
+          </div>
+        </div>
+
+        <!-- Styling Card -->
+        <div class="panel-card">
+          <div class="card-title">
+            <span>Typography &amp; Alignment</span>
+            <button class="btn btn-sm" id="btn-apply-style-all" style="height:22px; font-size:11px;" title="Copy current style to all active labels on this sheet">Apply Style to Sheet</button>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label>Font Family</label>
+              <select class="input" id="style-font">
+                <option value="Arial, Helvetica, sans-serif">Arial</option>
+                <option value="'Segoe UI', Roboto, sans-serif">Segoe UI</option>
+                <option value="Verdana, Geneva, sans-serif">Verdana</option>
+                <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+                <option value="Consolas, 'Courier New', monospace">Consolas (Mono)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Font Size (pt)</label>
+              <div class="field-row" style="gap:4px;">
+                <input type="range" id="style-size-range" min="4.5" max="14" step="0.5" style="flex:1;">
+                <input type="number" class="input" id="style-size" min="4.5" max="14" step="0.5" style="width:54px;">
+              </div>
+            </div>
+          </div>
+
+          <div class="field-row" style="justify-content: space-between;">
+            <div class="btn-group" style="width: 132px;">
+              <button type="button" id="style-bold" title="Bold"><b>B</b></button>
+              <button type="button" id="style-italic" title="Italic"><i>I</i></button>
+              <button type="button" id="style-upper" title="Uppercase">AA</button>
+            </div>
+            <div class="swatch-row">
+              <input type="color" id="style-color" value="#111111" style="width:26px; height:24px; padding:0; border:1px solid var(--border-strong); border-radius:4px; cursor:pointer;" title="Custom Text Color">
+              <button type="button" class="swatch" data-color="#111111" style="background:#111111;" title="Black"></button>
+              <button type="button" class="swatch" data-color="#475569" style="background:#475569;" title="Slate"></button>
+              <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626;" title="Red"></button>
+              <button type="button" class="swatch" data-color="#1d4ed8" style="background:#1d4ed8;" title="Blue"></button>
+              <button type="button" class="swatch" data-color="#15803d" style="background:#15803d;" title="Green"></button>
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label>Horizontal Align</label>
+              <div class="btn-group" id="align-h-group">
+                <button type="button" data-val="left">Left</button>
+                <button type="button" data-val="center">Center</button>
+                <button type="button" data-val="right">Right</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Vertical Align</label>
+              <div class="btn-group" id="align-v-group">
+                <button type="button" data-val="top">Top</button>
+                <button type="button" data-val="middle">Middle</button>
+                <button type="button" data-val="bottom">Bottom</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label>Padding (mm)</label>
+              <input type="number" class="input" id="style-padding" min="0.2" max="3.5" step="0.1">
+            </div>
+            <div class="field">
+              <label>Line Height</label>
+              <input type="number" class="input" id="style-lineheight" min="0.9" max="1.6" step="0.05">
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Logo Card -->
+        <div class="panel-card">
+          <div class="card-title">
+            <span>Mini-Logo / Icon</span>
+            <button class="btn btn-sm" id="btn-upload-logo" style="height:22px; font-size:11px;">+ Upload Image</button>
+          </div>
+          <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none">
+
+          <div class="logo-library" id="logo-library"></div>
+
+          <div class="field-grid-2">
+            <div class="field">
+              <label>Logo Side</label>
+              <div class="btn-group" id="logo-pos-group">
+                <button type="button" data-val="left">Left</button>
+                <button type="button" data-val="right">Right</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Logo Height (mm)</label>
+              <input type="number" class="input" id="logo-size" min="3" max="10.5" step="0.5">
+            </div>
+          </div>
+          <button class="btn btn-sm" id="btn-remove-logo">Remove Logo from Selected</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: BULK FILL -->
+      <div class="tab-body" id="tab-bulk">
+        <div class="panel-card">
+          <div class="card-title">Placement Rules</div>
+          <div class="field">
+            <label>Start Filling From</label>
+            <select class="input" id="bulk-start-mode">
+              <option value="first">First active slot on current page</option>
+              <option value="selected">Currently selected slot</option>
+            </select>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="bulk-auto-pages" checked>
+            <span>Auto-add extra A4 pages if labels overflow 84</span>
+          </label>
+          <div style="font-size:11px; color:var(--text-muted);">
+            Slots marked as <strong>Used / Skipped</strong> are automatically jumped over.
+          </div>
+        </div>
+
+        <!-- 1. Repeat Label -->
+        <div class="panel-card">
+          <div class="card-title">
+            <span>1. Repeat One Label</span>
+            <button class="btn btn-sm" id="btn-repeat-from-sel" style="height:22px; font-size:11px;">Use Selected</button>
+          </div>
+          <div class="field">
+            <textarea class="input" id="bulk-repeat-text" rows="2" placeholder="Text to repeat…"></textarea>
+          </div>
+          <div class="field-row">
+            <div class="field" style="width:90px;">
+              <label>Count</label>
+              <input type="number" class="input" id="bulk-repeat-count" min="1" max="2000" value="84">
+            </div>
+            <label class="checkbox-row" style="margin-top:14px;">
+              <input type="checkbox" id="bulk-repeat-copy-style" checked>
+              <span>Copy current style &amp; logo</span>
+            </label>
+          </div>
+          <div class="field-grid-2">
+            <button class="btn btn-primary btn-sm" id="btn-run-repeat">Fill Count</button>
+            <button class="btn btn-sm" id="btn-run-repeat-sheet">Fill Remaining Sheet</button>
+          </div>
+        </div>
+
+        <!-- 2. Paste List / Import CSV -->
+        <div class="panel-card">
+          <div class="card-title">
+            <span>2. Paste List / Import CSV</span>
+            <button class="btn btn-sm" id="btn-upload-csv" style="height:22px; font-size:11px;">Upload CSV/TXT</button>
+          </div>
+          <input type="file" id="csv-file-input" accept=".csv,.txt,text/csv,text/plain" style="display:none">
+          <div class="field">
+            <textarea class="input" id="bulk-list-text" rows="4" placeholder="One label per line. Use | or \n for multi-line inside one sticker.&#10;Example:&#10;Item A | ₹120&#10;Item B | ₹250"></textarea>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="bulk-list-qty-mode">
+            <span>Last comma-column is repeat Qty (e.g. <code>Apple, 5</code>)</span>
+          </label>
+          <div class="preview-box" id="bulk-list-preview">0 labels queued</div>
+          <button class="btn btn-primary btn-sm" id="btn-run-list">Fill From List</button>
+        </div>
+
+        <!-- 3. Auto-Sequence & Date Generator -->
+        <div class="panel-card">
+          <div class="card-title">3. Auto-Sequence &amp; Date Series</div>
+          <div class="btn-group" id="seq-mode-group">
+            <button type="button" data-val="number" class="active">Number Sequence</button>
+            <button type="button" data-val="date">Date Series</button>
+          </div>
+
+          <!-- Number Sequence Inputs -->
+          <div id="seq-number-fields" style="display:flex; flex-direction:column; gap:8px;">
+            <div class="field-grid-2">
+              <div class="field"><label>Prefix</label><input type="text" class="input" id="seq-prefix" value="SKU-"></div>
+              <div class="field"><label>Suffix</label><input type="text" class="input" id="seq-suffix" value=""></div>
+            </div>
+            <div class="field-grid-3">
+              <div class="field"><label>Start</label><input type="number" class="input" id="seq-start" value="1"></div>
+              <div class="field"><label>Step</label><input type="number" class="input" id="seq-step" value="1"></div>
+              <div class="field"><label>Zero-Pad</label><input type="number" class="input" id="seq-pad" min="0" max="8" value="3"></div>
+            </div>
+            <div class="field-grid-2">
+              <div class="field"><label>Total Labels</label><input type="number" class="input" id="seq-count" min="1" max="2000" value="84"></div>
+              <div class="field"><label>2nd Line (optional)</label><input type="text" class="input" id="seq-line2" placeholder="e.g. Batch 2026"></div>
+            </div>
+          </div>
+
+          <!-- Date Series Inputs -->
+          <div id="seq-date-fields" style="display:none; flex-direction:column; gap:8px;">
+            <div class="field-grid-2">
+              <div class="field"><label>Start Date</label><input type="date" class="input" id="dseq-start"></div>
+              <div class="field">
+                <label>Format</label>
+                <select class="input" id="dseq-fmt">
+                  <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                  <option value="DD-MMM-YYYY">DD-MMM-YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-grid-2">
+              <div class="field"><label>Step Amount</label><input type="number" class="input" id="dseq-step" min="0" value="1"></div>
+              <div class="field">
+                <label>Step Unit</label>
+                <select class="input" id="dseq-unit">
+                  <option value="days">Days</option>
+                  <option value="weeks">Weeks</option>
+                  <option value="months">Months</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-grid-2">
+              <div class="field"><label>Prefix</label><input type="text" class="input" id="dseq-prefix" placeholder="e.g. MFG: "></div>
+              <div class="field"><label>Suffix</label><input type="text" class="input" id="dseq-suffix" placeholder=""></div>
+            </div>
+            <div class="field-grid-3">
+              <div class="field"><label>Unique Dates</label><input type="number" class="input" id="dseq-count" min="1" max="1000" value="21"></div>
+              <div class="field"><label>Repeat Each</label><input type="number" class="input" id="dseq-repeat" min="1" max="200" value="4"></div>
+              <div class="field"><label>2nd Line</label><input type="text" class="input" id="dseq-line2" placeholder="Optional"></div>
+            </div>
+          </div>
+
+          <div class="preview-box" id="seq-preview">Preview: SKU-001, SKU-002, SKU-003…</div>
+          <button class="btn btn-primary btn-sm" id="btn-run-seq">Generate &amp; Fill</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: CALIBRATION & PRINT -->
+      <div class="tab-body" id="tab-cal">
+        <div class="panel-card">
+          <div class="card-title">
+            <span>Printer Alignment Nudge</span>
+            <button class="btn btn-sm" id="btn-reset-cal" style="height:22px; font-size:11px;">Reset Defaults</button>
+          </div>
+          <div class="field-grid-2">
+            <div class="field">
+              <label>Offset X (mm) (+Right / −Left)</label>
+              <input type="number" class="input cal-input" id="cal-offset-x" step="0.1">
+            </div>
+            <div class="field">
+              <label>Offset Y (mm) (+Down / −Up)</label>
+              <input type="number" class="input cal-input" id="cal-offset-y" step="0.1">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-title">Oddy ST-84 Sheet Dimensions (mm)</div>
+          <div class="field-grid-2">
+            <div class="field">
+              <label>Top Margin</label>
+              <input type="number" class="input cal-input" id="cal-top" step="0.05" min="0">
+            </div>
+            <div class="field">
+              <label>Left Margin</label>
+              <input type="number" class="input cal-input" id="cal-left" step="0.05" min="0">
+            </div>
+            <div class="field">
+              <label>Label Width</label>
+              <input type="number" class="input cal-input" id="cal-w" step="0.1" min="10">
+            </div>
+            <div class="field">
+              <label>Label Height</label>
+              <input type="number" class="input cal-input" id="cal-h" step="0.05" min="4">
+            </div>
+            <div class="field">
+              <label>Horizontal Gap</label>
+              <input type="number" class="input cal-input" id="cal-hgap" step="0.1" min="0">
+            </div>
+            <div class="field">
+              <label>Vertical Gap</label>
+              <input type="number" class="input cal-input" id="cal-vgap" step="0.05" min="0">
+            </div>
+          </div>
+
+          <div class="status-banner ok" id="cal-bounds-status"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-title">Alignment Verification Guide</div>
+          <ol style="margin:0; padding-left:18px; font-size:12px; color:var(--text-muted); line-height:1.5;">
+            <li>Click <strong>Print Test Alignment Grid</strong> below and print onto <strong>plain A4 paper</strong>.</li>
+            <li>In the browser print dialog, set Paper: <strong>A4</strong>, Scale: <strong>100% / Actual Size</strong>, Margins: <strong>None</strong>.</li>
+            <li>Verify the top ruler bar measures <strong>50 mm</strong>, then hold the test printout behind your Oddy ST-84 sheet against light and adjust Offset X/Y if needed.</li>
+          </ol>
+          <button class="btn btn-primary" id="btn-cal-test-print">Print Test Alignment Grid</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- PRINT TARGET ROOT (Visible ONLY in @media print) -->
+<div id="print-root"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "oddy_st84_state_v1";
+  const TEMPLATES_KEY = "oddy_st84_templates_v1";
+  const LABELS_PER_PAGE = 84;
+  const COLS = 4;
+  const ROWS = 21;
+
+  const DEFAULT_CALIBRATION = {
+    topMarginMm: 18.5,
+    leftMarginMm: 4.65,
+    labelWidthMm: 47.0,
+    labelHeightMm: 10.95,
+    hGapMm: 3.9,
+    vGapMm: 1.55,
+    offsetXMm: 0.0,
+    offsetYMm: 0.0,
+    cornerRadiusMm: 1.5
+  };
+
+  const DEFAULT_STYLE = {
+    fontFamily: "Arial, Helvetica, sans-serif",
+    fontSizePt: 7.5,
+    bold: false,
+    italic: false,
+    uppercase: false,
+    color: "#111111",
+    alignH: "center",
+    alignV: "middle",
+    paddingMm: 1.0,
+    lineHeight: 1.15,
+    logoId: null,
+    logoPos: "left",
+    logoSizeMm: 7.5
+  };
+
+  function createEmptyCell() {
+    return {
+      text: "",
+      skipped: false,
+      style: { ...DEFAULT_STYLE }
+    };
+  }
+
+  function createEmptyPage() {
+    const cells = [];
+    for (let i = 0; i < LABELS_PER_PAGE; i++) {
+      cells.push(createEmptyCell());
+    }
+    return {
+      id: "pg_" + Math.random().toString(36).slice(2, 9),
+      cells
+    };
+  }
+
+  function createInitialState() {
+    return {
+      version: 1,
+      calibration: { ...DEFAULT_CALIBRATION },
+      logos: {},
+      pages: [createEmptyPage()]
+    };
+  }
+
+  // =========================================================
+  // PURE LOGIC HELPERS
+  // =========================================================
+  function computeCalibrationMetrics(cal) {
+    const usedWidth = cal.leftMarginMm + COLS * cal.labelWidthMm + (COLS - 1) * cal.hGapMm + cal.offsetXMm;
+    const usedHeight = cal.topMarginMm + ROWS * cal.labelHeightMm + (ROWS - 1) * cal.vGapMm + cal.offsetYMm;
+    const rightMargin = +(210 - usedWidth).toFixed(2);
+    const bottomMargin = +(297 - usedHeight).toFixed(2);
+    const hPitch = +(cal.labelWidthMm + cal.hGapMm).toFixed(2);
+    const vPitch = +(cal.labelHeightMm + cal.vGapMm).toFixed(2);
+    const leftEdge = +(cal.leftMarginMm + cal.offsetXMm).toFixed(2);
+    const topEdge = +(cal.topMarginMm + cal.offsetYMm).toFixed(2);
+    const outOfBounds = leftEdge < 0 || topEdge < 0 || rightMargin < 0 || bottomMargin < 0;
+    return {
+      usedWidth: +usedWidth.toFixed(2),
+      usedHeight: +usedHeight.toFixed(2),
+      rightMargin,
+      bottomMargin,
+      hPitch,
+      vPitch,
+      leftEdge,
+      topEdge,
+      outOfBounds
+    };
+  }
+
+  function formatDateValue(dateObj, fmt) {
+    const d = dateObj.getDate();
+    const m = dateObj.getMonth();
+    const y = dateObj.getFullYear();
+    const dd = String(d).padStart(2, "0");
+    const mm = String(m + 1).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    if (fmt === "DD-MMM-YYYY") return `${dd}-${months[m]}-${y}`;
+    if (fmt === "YYYY-MM-DD") return `${y}-${mm}-${dd}`;
+    if (fmt === "MM/DD/YYYY") return `${mm}/${dd}/${y}`;
+    return `${dd}/${mm}/${y}`;
+  }
+
+  function generateNumberSequence(opts) {
+    const count = Math.max(1, Math.min(2000, Number(opts.count) || 1));
+    const start = Number(opts.start) || 0;
+    const step = Number(opts.step) || 0;
+    const pad = Math.max(0, Math.min(8, Number(opts.pad) || 0));
+    const prefix = opts.prefix || "";
+    const suffix = opts.suffix || "";
+    const line2 = opts.line2 || "";
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const val = start + i * step;
+      const sign = val < 0 ? "-" : "";
+      const numStr = sign + String(Math.abs(val)).padStart(pad, "0");
+      const firstLine = `${prefix}${numStr}${suffix}`;
+      out.push(line2 ? `${firstLine}\n${line2}` : firstLine);
+    }
+    return out;
+  }
+
+  function generateDateSequence(opts) {
+    const count = Math.max(1, Math.min(1000, Number(opts.count) || 1));
+    const repeat = Math.max(1, Math.min(200, Number(opts.repeat) || 1));
+    const step = Math.max(0, Number(opts.step) || 0);
+    const unit = opts.unit || "days";
+    const fmt = opts.fmt || "DD/MM/YYYY";
+    const prefix = opts.prefix || "";
+    const suffix = opts.suffix || "";
+    const line2 = opts.line2 || "";
+    const baseParts = (opts.startDate || "").split("-").map(Number);
+    const baseDate = baseParts.length === 3 && !isNaN(baseParts[0])
+      ? new Date(baseParts[0], baseParts[1] - 1, baseParts[2])
+      : new Date();
+
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const d = new Date(baseDate.getTime());
+      if (unit === "days") d.setDate(d.getDate() + i * step);
+      else if (unit === "weeks") d.setDate(d.getDate() + i * step * 7);
+      else if (unit === "months") d.setMonth(d.getMonth() + i * step);
+
+      const text1 = `${prefix}${formatDateValue(d, fmt)}${suffix}`;
+      const full = line2 ? `${text1}\n${line2}` : text1;
+      for (let r = 0; r < repeat; r++) {
+        out.push(full);
+      }
+    }
+    return out;
+  }
+
+  // RFC-4180 compliant CSV line/document parser
+  function parseCsvRows(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    const s = (text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (s[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(field);
+          field = "";
+        } else if (ch === "\n") {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+    }
+    if (field.length > 0 || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function parseListInput(rawText, qtyMode) {
+    const lines = (rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+    const items = [];
+    for (const rawLine of lines) {
+      if (!rawLine.trim()) continue;
+      let labelText = rawLine;
+      let qty = 1;
+      if (qtyMode) {
+        const parsed = parseCsvRows(rawLine)[0] || [rawLine];
+        if (parsed.length >= 2) {
+          const maybeQty = parseInt(parsed[parsed.length - 1].trim(), 10);
+          if (!isNaN(maybeQty) && maybeQty > 0) {
+            qty = Math.min(500, maybeQty);
+            labelText = parsed.slice(0, -1).join(", ").trim();
+          }
+        }
+      }
+      labelText = labelText.replace(/\s*\|\s*|\\n/g, "\n");
+      for (let k = 0; k < qty; k++) {
+        items.push(labelText);
+      }
+    }
+    return items;
+  }
+
+  function placeItemsAcrossPages(pages, startPageIdx, startCellIdx, items, options) {
+    const autoAddPages = options.autoAddPages !== false;
+    const styleToApply = options.styleToApply || null;
+    let pIdx = Math.max(0, startPageIdx);
+    let cIdx = Math.max(0, startCellIdx);
+    let placed = 0;
+
+    for (let k = 0; k < items.length; k++) {
+      // Find next non-skipped slot
+      while (true) {
+        if (pIdx >= pages.length) {
+          if (!autoAddPages) {
+            return { placed, skippedCount: items.length - placed, lastPageIdx: pages.length - 1 };
+          }
+          pages.push(createEmptyPage());
+        }
+        const cell = pages[pIdx].cells[cIdx];
+        if (!cell.skipped) break;
+        cIdx++;
+        if (cIdx >= LABELS_PER_PAGE) {
+          cIdx = 0;
+          pIdx++;
+        }
+      }
+
+      const targetCell = pages[pIdx].cells[cIdx];
+      targetCell.text = items[k];
+      if (styleToApply) {
+        targetCell.style = { ...styleToApply };
+      }
+      placed++;
+      cIdx++;
+      if (cIdx >= LABELS_PER_PAGE) {
+        cIdx = 0;
+        pIdx++;
+      }
+    }
+
+    return { placed, skippedCount: 0, lastPageIdx: Math.min(pIdx, pages.length - 1) };
+  }
+
+  // =========================================================
+  // APPLICATION STATE & UNDO/REDO
+  // =========================================================
+  let state = loadState();
+  let currentPageIdx = 0;
+  let selectedIndices = new Set([0]);
+  let anchorIndex = 0;
+  let zoom = 1;
+  let showGuides = true;
+  let skipBrushMode = false;
+  let undoStack = [];
+  let redoStack = [];
+  let inlineEditorState = null; // { cellIdx, el }
+
+  function cloneState(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function sanitizeState(raw) {
+    const base = createInitialState();
+    if (!raw || typeof raw !== "object") return base;
+    base.calibration = { ...DEFAULT_CALIBRATION, ...(raw.calibration || {}) };
+    base.logos = raw.logos && typeof raw.logos === "object" ? raw.logos : {};
+    if (Array.isArray(raw.pages) && raw.pages.length > 0) {
+      base.pages = raw.pages.map((p) => {
+        const cells = [];
+        for (let i = 0; i < LABELS_PER_PAGE; i++) {
+          const src = p && Array.isArray(p.cells) ? p.cells[i] : null;
+          cells.push({
+            text: src && typeof src.text === "string" ? src.text : "",
+            skipped: Boolean(src && src.skipped),
+            style: { ...DEFAULT_STYLE, ...(src && src.style ? src.style : {}) }
+          });
+        }
+        return {
+          id: (p && p.id) || "pg_" + Math.random().toString(36).slice(2, 9),
+          cells
+        };
+      });
+    }
+    return base;
+  }
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return sanitizeState(JSON.parse(saved));
+    } catch (e) {
+      console.warn("Failed to load saved state:", e);
+    }
+    return createInitialState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      showToast("Storage full — export JSON backup if adding large logos.", true);
+    }
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify(state));
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack.length = 0;
+    updateUndoRedoButtons();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) return;
+    redoStack.push(JSON.stringify(state));
+    state = sanitizeState(JSON.parse(undoStack.pop()));
+    if (currentPageIdx >= state.pages.length) currentPageIdx = state.pages.length - 1;
+    saveState();
+    renderAll();
+    updateUndoRedoButtons();
+    showToast("Undid last change");
+  }
+
+  function redo() {
+    if (redoStack.length === 0) return;
+    undoStack.push(JSON.stringify(state));
+    state = sanitizeState(JSON.parse(redoStack.pop()));
+    if (currentPageIdx >= state.pages.length) currentPageIdx = state.pages.length - 1;
+    saveState();
+    renderAll();
+    updateUndoRedoButtons();
+    showToast("Redid change");
+  }
+
+  function updateUndoRedoButtons() {
+    document.getElementById("btn-undo").disabled = undoStack.length === 0;
+    document.getElementById("btn-redo").disabled = redoStack.length === 0;
+  }
+
+  // =========================================================
+  // DOM REFERENCES & INITIAL SCAFFOLDING
+  // =========================================================
+  const labelGridEl = document.getElementById("label-grid");
+  const colHeadersEl = document.getElementById("col-headers");
+  const rowHeadersEl = document.getElementById("row-headers");
+  const a4SheetEl = document.getElementById("a4-sheet");
+  const printRootEl = document.getElementById("print-root");
+  const toastEl = document.getElementById("toast");
+
+  let toastTimer = null;
+  function showToast(msg, isError) {
+    toastEl.textContent = msg;
+    toastEl.style.background = isError ? "#991b1b" : "#0f172a";
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  function buildGridChrome() {
+    // Column headers 1..4
+    colHeadersEl.innerHTML = "";
+    for (let c = 0; c < COLS; c++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "col-hdr-btn";
+      btn.textContent = `Col ${c + 1}`;
+      btn.title = `Select Column ${c + 1} (21 labels)`;
+      btn.addEventListener("click", (e) => {
+        const colIndices = [];
+        for (let r = 0; r < ROWS; r++) colIndices.push(r * COLS + c);
+        if (!e.ctrlKey && !e.metaKey && !e.shiftKey) selectedIndices.clear();
+        colIndices.forEach((idx) => selectedIndices.add(idx));
+        anchorIndex = colIndices[0];
+        syncSelectionDom();
+        syncInspector();
+      });
+      colHeadersEl.appendChild(btn);
+    }
+
+    // Row headers 1..21
+    rowHeadersEl.innerHTML = "";
+    for (let r = 0; r < ROWS; r++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "row-hdr-btn";
+      btn.textContent = `${r + 1}`;
+      btn.title = `Select Row ${r + 1} (4 labels)`;
+      btn.addEventListener("click", (e) => {
+        const rowIndices = [];
+        for (let c = 0; c < COLS; c++) rowIndices.push(r * COLS + c);
+        if (!e.ctrlKey && !e.metaKey && !e.shiftKey) selectedIndices.clear();
+        rowIndices.forEach((idx) => selectedIndices.add(idx));
+        anchorIndex = rowIndices[0];
+        syncSelectionDom();
+        syncInspector();
+      });
+      rowHeadersEl.appendChild(btn);
+    }
+
+    // 84 label cells
+    labelGridEl.innerHTML = "";
+    for (let i = 0; i < LABELS_PER_PAGE; i++) {
+      const cellEl = document.createElement("div");
+      cellEl.className = "label-cell";
+      cellEl.dataset.index = String(i);
+      const r = Math.floor(i / COLS) + 1;
+      const c = (i % COLS) + 1;
+      cellEl.title = `R${r}C${c}`;
+
+      const inner = document.createElement("div");
+      inner.className = "cell-inner";
+      cellEl.appendChild(inner);
+
+      const usedPill = document.createElement("div");
+      usedPill.className = "used-pill";
+      usedPill.innerHTML = "<span>USED</span>";
+      cellEl.appendChild(usedPill);
+
+      const overflowDot = document.createElement("div");
+      overflowDot.className = "overflow-dot";
+      overflowDot.title = "Text clips outside 46×11 mm boundary";
+      cellEl.appendChild(overflowDot);
+
+      labelGridEl.appendChild(cellEl);
+    }
+  }
+
+  // =========================================================
+  // RENDERING: CALIBRATION, CELLS, INSPECTOR, LOGOS
+  // =========================================================
+  function applyCalibrationCssVars() {
+    const cal = state.calibration;
+    const root = document.documentElement.style;
+    root.setProperty("--top-margin", cal.topMarginMm + "mm");
+    root.setProperty("--left-margin", cal.leftMarginMm + "mm");
+    root.setProperty("--label-w", cal.labelWidthMm + "mm");
+    root.setProperty("--label-h", cal.labelHeightMm + "mm");
+    root.setProperty("--h-gap", cal.hGapMm + "mm");
+    root.setProperty("--v-gap", cal.vGapMm + "mm");
+    root.setProperty("--offset-x", cal.offsetXMm + "mm");
+    root.setProperty("--offset-y", cal.offsetYMm + "mm");
+    root.setProperty("--corner-r", cal.cornerRadiusMm + "mm");
+    root.setProperty("--zoom", String(zoom));
+  }
+
+  function renderCellContent(innerEl, cell, cal) {
+    const st = cell.style;
+    innerEl.innerHTML = "";
+    innerEl.className = "cell-inner" + (st.logoPos === "right" ? " logo-right" : "");
+    innerEl.style.padding = st.paddingMm + "mm";
+    innerEl.style.alignItems =
+      st.alignV === "top" ? "flex-start" : st.alignV === "bottom" ? "flex-end" : "center";
+
+    if (st.logoId && state.logos[st.logoId]) {
+      const logoWrap = document.createElement("div");
+      logoWrap.className = "cell-logo";
+      const img = document.createElement("img");
+      img.src = state.logos[st.logoId].dataUrl;
+      const maxH = Math.max(2, Math.min(st.logoSizeMm, cal.labelHeightMm - 2 * st.paddingMm));
+      img.style.maxHeight = maxH + "mm";
+      logoWrap.appendChild(img);
+      innerEl.appendChild(logoWrap);
+    }
+
+    const textEl = document.createElement("div");
+    textEl.className = "cell-text";
+    textEl.textContent = cell.text;
+    textEl.style.fontFamily = st.fontFamily;
+    textEl.style.fontSize = st.fontSizePt + "pt";
+    textEl.style.fontWeight = st.bold ? "700" : "400";
+    textEl.style.fontStyle = st.italic ? "italic" : "normal";
+    textEl.style.textTransform = st.uppercase ? "uppercase" : "none";
+    textEl.style.color = st.color;
+    textEl.style.textAlign = st.alignH;
+    textEl.style.lineHeight = String(st.lineHeight);
+    innerEl.appendChild(textEl);
+  }
+
+  function renderGridCells() {
+    const page = state.pages[currentPageIdx];
+    const cal = state.calibration;
+    const cellNodes = labelGridEl.children;
+    for (let i = 0; i < LABELS_PER_PAGE; i++) {
+      const cellEl = cellNodes[i];
+      const cell = page.cells[i];
+      cellEl.classList.toggle("skipped", Boolean(cell.skipped));
+      cellEl.classList.toggle("selected", selectedIndices.has(i));
+      const inner = cellEl.querySelector(".cell-inner");
+      renderCellContent(inner, cell, cal);
+    }
+    requestAnimationFrame(checkOverflows);
+  }
+
+  function checkOverflows() {
+    const cellNodes = labelGridEl.children;
+    for (let i = 0; i < cellNodes.length; i++) {
+      const cellEl = cellNodes[i];
+      const inner = cellEl.querySelector(".cell-inner");
+      const textEl = inner.querySelector(".cell-text");
+      if (!textEl || !textEl.textContent) {
+        cellEl.classList.remove("is-overflow");
+        continue;
+      }
+      const isOver =
+        inner.scrollHeight > inner.clientHeight + 1.5 ||
+        textEl.scrollWidth > textEl.clientWidth + 1.5;
+      cellEl.classList.toggle("is-overflow", isOver);
+    }
+  }
+
+  function syncSelectionDom() {
+    const cellNodes = labelGridEl.children;
+    for (let i = 0; i < cellNodes.length; i++) {
+      cellNodes[i].classList.toggle("selected", selectedIndices.has(i));
+    }
+  }
+
+  function renderPageBar() {
+    const total = state.pages.length;
+    document.getElementById("page-indicator").textContent = `Page ${currentPageIdx + 1} / ${total}`;
+    document.getElementById("btn-prev-page").disabled = currentPageIdx <= 0;
+    document.getElementById("btn-next-page").disabled = currentPageIdx >= total - 1;
+    document.getElementById("btn-del-page").disabled = total <= 1;
+  }
+
+  function getSelectedCells() {
+    const page = state.pages[currentPageIdx];
+    const list = [];
+    selectedIndices.forEach((idx) => {
+      if (idx >= 0 && idx < LABELS_PER_PAGE) list.push({ idx, cell: page.cells[idx] });
+    });
+    list.sort((a, b) => a.idx - b.idx);
+    return list;
+  }
+
+  function syncInspector() {
+    const selected = getSelectedCells();
+    const badge = document.getElementById("sel-badge");
+    const textInput = document.getElementById("edit-text");
+    const applyTextBtn = document.getElementById("btn-apply-text");
+
+    if (selected.length === 0) {
+      badge.textContent = `Page ${currentPageIdx + 1} · No selection`;
+      textInput.value = "";
+      textInput.disabled = true;
+      applyTextBtn.style.display = "none";
+      return;
+    }
+
+    textInput.disabled = false;
+    if (selected.length === 1) {
+      const idx = selected[0].idx;
+      const r = Math.floor(idx / COLS) + 1;
+      const c = (idx % COLS) + 1;
+      badge.textContent = `Page ${currentPageIdx + 1} · R${r}C${c}${selected[0].cell.skipped ? " (USED)" : ""}`;
+      if (document.activeElement !== textInput) {
+        textInput.value = selected[0].cell.text;
+      }
+      textInput.placeholder = "Type sticker text… (Enter for new line)";
+      applyTextBtn.style.display = "none";
+    } else {
+      badge.textContent = `Page ${currentPageIdx + 1} · ${selected.length} stickers selected`;
+      const texts = new Set(selected.map((s) => s.cell.text));
+      if (texts.size === 1) {
+        textInput.value = selected[0].cell.text;
+        textInput.placeholder = "Editing shared text across selected stickers…";
+      } else {
+        textInput.value = "";
+        textInput.placeholder = `Mixed text across ${selected.length} labels — type here & click Apply`;
+      }
+      applyTextBtn.style.display = "inline-flex";
+      applyTextBtn.textContent = `Apply Text (${selected.length})`;
+    }
+
+    // Style fields show first selected cell's values
+    const st = selected[0].cell.style;
+    document.getElementById("style-font").value = st.fontFamily;
+    document.getElementById("style-size").value = st.fontSizePt;
+    document.getElementById("style-size-range").value = st.fontSizePt;
+    document.getElementById("style-bold").classList.toggle("active", Boolean(st.bold));
+    document.getElementById("style-italic").classList.toggle("active", Boolean(st.italic));
+    document.getElementById("style-upper").classList.toggle("active", Boolean(st.uppercase));
+    document.getElementById("style-color").value = st.color || "#111111";
+    document.getElementById("style-padding").value = st.paddingMm;
+    document.getElementById("style-lineheight").value = st.lineHeight;
+    document.getElementById("logo-size").value = st.logoSizeMm;
+
+    setBtnGroupActive("align-h-group", st.alignH);
+    setBtnGroupActive("align-v-group", st.alignV);
+    setBtnGroupActive("logo-pos-group", st.logoPos);
+
+    renderLogoLibrary(st.logoId);
+  }
+
+  function setBtnGroupActive(groupId, activeVal) {
+    const btns = document.getElementById(groupId).querySelectorAll("button");
+    btns.forEach((b) => b.classList.toggle("active", b.dataset.val === activeVal));
+  }
+
+  function renderLogoLibrary(activeLogoId) {
+    const container = document.getElementById("logo-library");
+    container.innerHTML = "";
+    const ids = Object.keys(state.logos);
+    if (ids.length === 0) {
+      const hint = document.createElement("div");
+      hint.style.fontSize = "11px";
+      hint.style.color = "var(--text-muted)";
+      hint.textContent = "No logos uploaded yet. Upload PNG, SVG, or JPG.";
+      container.appendChild(hint);
+      return;
+    }
+
+    ids.forEach((id) => {
+      const logo = state.logos[id];
+      const chip = document.createElement("div");
+      chip.className = "logo-chip" + (activeLogoId === id ? " active" : "");
+      chip.title = logo.name || "Logo";
+
+      const img = document.createElement("img");
+      img.src = logo.dataUrl;
+      chip.appendChild(img);
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "logo-chip-del";
+      del.textContent = "×";
+      del.title = "Delete logo from library";
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pushUndo();
+        delete state.logos[id];
+        state.pages.forEach((p) => {
+          p.cells.forEach((c) => {
+            if (c.style.logoId === id) c.style.logoId = null;
+          });
+        });
+        saveState();
+        renderGridCells();
+        syncInspector();
+      });
+      chip.appendChild(del);
+
+      chip.addEventListener("click", () => {
+        applyStylePatch({ logoId: id });
+      });
+
+      container.appendChild(chip);
+    });
+  }
+
+  function syncCalibrationPanel() {
+    const cal = state.calibration;
+    document.getElementById("cal-offset-x").value = cal.offsetXMm;
+    document.getElementById("cal-offset-y").value = cal.offsetYMm;
+    document.getElementById("cal-top").value = cal.topMarginMm;
+    document.getElementById("cal-left").value = cal.leftMarginMm;
+    document.getElementById("cal-w").value = cal.labelWidthMm;
+    document.getElementById("cal-h").value = cal.labelHeightMm;
+    document.getElementById("cal-hgap").value = cal.hGapMm;
+    document.getElementById("cal-vgap").value = cal.vGapMm;
+
+    const m = computeCalibrationMetrics(cal);
+    const box = document.getElementById("cal-bounds-status");
+    box.className = "status-banner " + (m.outOfBounds ? "err" : "ok");
+    box.innerHTML =
+      `<strong>Grid Footprint:</strong> ${m.usedWidth} × ${m.usedHeight} mm (A4 = 210 × 297 mm)<br>` +
+      `<strong>Pitch:</strong> ${m.hPitch} mm H × ${m.vPitch} mm V<br>` +
+      `<strong>Margins:</strong> L ${m.leftEdge} / R ${m.rightMargin} mm · T ${m.topEdge} / B ${m.bottomMargin} mm` +
+      (m.outOfBounds ? "<br><strong>Warning:</strong> Labels extend outside A4 boundaries!" : "");
+  }
+
+  function renderAll() {
+    applyCalibrationCssVars();
+    a4SheetEl.classList.toggle("hide-guides", !showGuides);
+    renderPageBar();
+    renderGridCells();
+    syncInspector();
+    syncCalibrationPanel();
+  }
+
+  // =========================================================
+  // MUTATION HELPERS
+  // =========================================================
+  let textUndoCommitted = false;
+  function commitLiveTextChange(newText) {
+    const selected = getSelectedCells();
+    if (selected.length !== 1) return;
+    if (!textUndoCommitted) {
+      pushUndo();
+      textUndoCommitted = true;
+    }
+    selected[0].cell.text = newText;
+    saveState();
+    const cellEl = labelGridEl.children[selected[0].idx];
+    renderCellContent(cellEl.querySelector(".cell-inner"), selected[0].cell, state.calibration);
+    requestAnimationFrame(checkOverflows);
+  }
+
+  function applyStylePatch(patch) {
+    const selected = getSelectedCells();
+    if (selected.length === 0) return;
+    pushUndo();
+    selected.forEach(({ cell }) => {
+      cell.style = { ...cell.style, ...patch };
+    });
+    saveState();
+    renderGridCells();
+    syncInspector();
+  }
+
+  // =========================================================
+  // CELL SELECTION, DRAG-SELECT, SKIP BRUSH & INLINE EDIT
+  // =========================================================
+  let dragState = null;
+
+  function closeInlineEditor(saveChanges) {
+    if (!inlineEditorState) return;
+    const { cellIdx, el } = inlineEditorState;
+    const val = el.value;
+    el.remove();
+    inlineEditorState = null;
+    if (saveChanges) {
+      const cell = state.pages[currentPageIdx].cells[cellIdx];
+      if (cell && cell.text !== val) {
+        pushUndo();
+        cell.text = val;
+        saveState();
+      }
+    }
+    renderGridCells();
+    syncInspector();
+  }
+
+  function openInlineEditor(cellIdx) {
+    const cell = state.pages[currentPageIdx].cells[cellIdx];
+    if (!cell || cell.skipped) return;
+    closeInlineEditor(true);
+
+    const cellEl = labelGridEl.children[cellIdx];
+    const ta = document.createElement("textarea");
+    ta.className = "inline-cell-editor";
+    ta.value = cell.text;
+    ta.style.fontFamily = cell.style.fontFamily;
+    ta.style.fontSize = cell.style.fontSizePt + "pt";
+    ta.style.fontWeight = cell.style.bold ? "700" : "400";
+    ta.style.textAlign = cell.style.alignH;
+    ta.style.lineHeight = String(cell.style.lineHeight);
+
+    ta.addEventListener("input", () => {
+      document.getElementById("edit-text").value = ta.value;
+    });
+    ta.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeInlineEditor(false);
+      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        closeInlineEditor(true);
+      }
+      e.stopPropagation();
+    });
+    ta.addEventListener("blur", () => closeInlineEditor(true));
+
+    cellEl.appendChild(ta);
+    inlineEditorState = { cellIdx, el: ta };
+    ta.focus();
+    ta.select();
+  }
+
+  labelGridEl.addEventListener("pointerdown", (e) => {
+    const cellEl = e.target.closest(".label-cell");
+    if (!cellEl) return;
+    if (inlineEditorState && e.target === inlineEditorState.el) return;
+    closeInlineEditor(true);
+    textUndoCommitted = false;
+
+    const idx = Number(cellEl.dataset.index);
+    const page = state.pages[currentPageIdx];
+
+    if (skipBrushMode) {
+      e.preventDefault();
+      pushUndo();
+      const targetSkipped = !page.cells[idx].skipped;
+      page.cells[idx].skipped = targetSkipped;
+      dragState = { mode: "skip", targetSkipped, visited: new Set([idx]) };
+      renderGridCells();
+      return;
+    }
+
+    if (e.shiftKey) {
+      const a = Math.min(anchorIndex, idx);
+      const b = Math.max(anchorIndex, idx);
+      if (!e.ctrlKey && !e.metaKey) selectedIndices.clear();
+      for (let i = a; i <= b; i++) selectedIndices.add(i);
+      syncSelectionDom();
+      syncInspector();
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey) {
+      if (selectedIndices.has(idx)) {
+        if (selectedIndices.size > 1) selectedIndices.delete(idx);
+      } else {
+        selectedIndices.add(idx);
+      }
+      anchorIndex = idx;
+      syncSelectionDom();
+      syncInspector();
+      return;
+    }
+
+    // Start rectangular drag selection
+    e.preventDefault();
+    anchorIndex = idx;
+    selectedIndices = new Set([idx]);
+    dragState = { mode: "rect", startIdx: idx };
+    syncSelectionDom();
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!dragState) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const cellEl = el ? el.closest(".label-cell") : null;
+    if (!cellEl) return;
+    const idx = Number(cellEl.dataset.index);
+
+    if (dragState.mode === "skip") {
+      if (!dragState.visited.has(idx)) {
+        dragState.visited.add(idx);
+        state.pages[currentPageIdx].cells[idx].skipped = dragState.targetSkipped;
+        cellEl.classList.toggle("skipped", dragState.targetSkipped);
+      }
+      return;
+    }
+
+    if (dragState.mode === "rect") {
+      const r0 = Math.floor(dragState.startIdx / COLS);
+      const c0 = dragState.startIdx % COLS;
+      const r1 = Math.floor(idx / COLS);
+      const c1 = idx % COLS;
+      const minR = Math.min(r0, r1);
+      const maxR = Math.max(r0, r1);
+      const minC = Math.min(c0, c1);
+      const maxC = Math.max(c0, c1);
+      selectedIndices.clear();
+      for (let r = minR; r <= maxR; r++) {
+        for (let c = minC; c <= maxC; c++) {
+          selectedIndices.add(r * COLS + c);
+        }
+      }
+      syncSelectionDom();
+    }
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!dragState) return;
+    if (dragState.mode === "skip") {
+      saveState();
+      syncInspector();
+    } else if (dragState.mode === "rect") {
+      syncInspector();
+    }
+    dragState = null;
+  });
+
+  labelGridEl.addEventListener("dblclick", (e) => {
+    if (skipBrushMode) return;
+    const cellEl = e.target.closest(".label-cell");
+    if (!cellEl) return;
+    const idx = Number(cellEl.dataset.index);
+    selectedIndices = new Set([idx]);
+    anchorIndex = idx;
+    syncSelectionDom();
+    syncInspector();
+    openInlineEditor(idx);
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (!inInput) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+      if (!inInput) {
+        e.preventDefault();
+        redo();
+      }
+      return;
+    }
+    if (inInput) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      selectedIndices = new Set(Array.from({ length: LABELS_PER_PAGE }, (_, i) => i));
+      syncSelectionDom();
+      syncInspector();
+      return;
+    }
+
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      clearSelectedText();
+      return;
+    }
+
+    const navMap = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS };
+    if (navMap[e.key] !== undefined) {
+      e.preventDefault();
+      const next = Math.max(0, Math.min(LABELS_PER_PAGE - 1, anchorIndex + navMap[e.key]));
+      anchorIndex = next;
+      selectedIndices = new Set([next]);
+      syncSelectionDom();
+      syncInspector();
+    }
+  });
+
+  // =========================================================
+  // TOOLBAR & SELECTION ACTIONS
+  // =========================================================
+  document.getElementById("btn-undo").addEventListener("click", undo);
+  document.getElementById("btn-redo").addEventListener("click", redo);
+
+  document.getElementById("btn-prev-page").addEventListener("click", () => {
+    if (currentPageIdx > 0) {
+      currentPageIdx--;
+      selectedIndices = new Set([0]);
+      anchorIndex = 0;
+      renderAll();
+    }
+  });
+  document.getElementById("btn-next-page").addEventListener("click", () => {
+    if (currentPageIdx < state.pages.length - 1) {
+      currentPageIdx++;
+      selectedIndices = new Set([0]);
+      anchorIndex = 0;
+      renderAll();
+    }
+  });
+  document.getElementById("btn-add-page").addEventListener("click", () => {
+    pushUndo();
+    state.pages.push(createEmptyPage());
+    currentPageIdx = state.pages.length - 1;
+    selectedIndices = new Set([0]);
+    anchorIndex = 0;
+    saveState();
+    renderAll();
+    showToast(`Added Page ${currentPageIdx + 1}`);
+  });
+  document.getElementById("btn-dup-page").addEventListener("click", () => {
+    pushUndo();
+    const copy = cloneState(state.pages[currentPageIdx]);
+    copy.id = "pg_" + Math.random().toString(36).slice(2, 9);
+    state.pages.splice(currentPageIdx + 1, 0, copy);
+    currentPageIdx++;
+    saveState();
+    renderAll();
+    showToast(`Duplicated to Page ${currentPageIdx + 1}`);
+  });
+  document.getElementById("btn-del-page").addEventListener("click", () => {
+    if (state.pages.length <= 1) return;
+    pushUndo();
+    state.pages.splice(currentPageIdx, 1);
+    if (currentPageIdx >= state.pages.length) currentPageIdx = state.pages.length - 1;
+    selectedIndices = new Set([0]);
+    saveState();
+    renderAll();
+    showToast("Page deleted");
+  });
+
+  // Zoom controls
+  const zoomSelect = document.getElementById("zoom-select");
+  function setZoom(val) {
+    zoom = Math.max(0.6, Math.min(2.0, Number(val) || 1.25));
+    zoomSelect.value = String(zoom);
+    applyCalibrationCssVars();
+  }
+  zoomSelect.addEventListener("change", (e) => setZoom(e.target.value));
+  document.getElementById("btn-zoom-out").addEventListener("click", () => setZoom(+(zoom - 0.15).toFixed(2)));
+  document.getElementById("btn-zoom-in").addEventListener("click", () => setZoom(+(zoom + 0.15).toFixed(2)));
+
+  // Guides & Skip Brush
+  const btnGuides = document.getElementById("btn-toggle-guides");
+  btnGuides.addEventListener("click", () => {
+    showGuides = !showGuides;
+    btnGuides.textContent = showGuides ? "Guides: On" : "Guides: Off";
+    a4SheetEl.classList.toggle("hide-guides", !showGuides);
+  });
+
+  const btnSkipBrush = document.getElementById("btn-skip-brush");
+  btnSkipBrush.addEventListener("click", () => {
+    skipBrushMode = !skipBrushMode;
+    btnSkipBrush.classList.toggle("btn-warn-active", skipBrushMode);
+    btnSkipBrush.textContent = skipBrushMode ? "Skip Brush: ON" : "Skip Used Brush";
+    showToast(skipBrushMode ? "Click or drag stickers to mark them as USED" : "Skip Brush off");
+  });
+
+  // Selection buttons
+  function selectAllOnPage() {
+    selectedIndices = new Set(Array.from({ length: LABELS_PER_PAGE }, (_, i) => i));
+    syncSelectionDom();
+    syncInspector();
+  }
+  document.getElementById("btn-select-all-corner").addEventListener("click", selectAllOnPage);
+  document.getElementById("btn-sel-all").addEventListener("click", selectAllOnPage);
+
+  document.getElementById("btn-sel-nonempty").addEventListener("click", () => {
+    const cells = state.pages[currentPageIdx].cells;
+    const next = new Set();
+    cells.forEach((c, idx) => {
+      if (c.text.trim() !== "" || c.style.logoId) next.add(idx);
+    });
+    if (next.size === 0) {
+      showToast("No non-empty stickers on this page");
+      return;
+    }
+    selectedIndices = next;
+    syncSelectionDom();
+    syncInspector();
+  });
+
+  document.getElementById("btn-sel-invert").addEventListener("click", () => {
+    const next = new Set();
+    for (let i = 0; i < LABELS_PER_PAGE; i++) {
+      if (!selectedIndices.has(i)) next.add(i);
+    }
+    selectedIndices = next;
+    syncSelectionDom();
+    syncInspector();
+  });
+
+  document.getElementById("btn-toggle-used").addEventListener("click", () => {
+    const selected = getSelectedCells();
+    if (selected.length === 0) return;
+    pushUndo();
+    const anyActive = selected.some((s) => !s.cell.skipped);
+    selected.forEach((s) => (s.cell.skipped = anyActive));
+    saveState();
+    renderGridCells();
+    syncInspector();
+  });
+
+  function clearSelectedText() {
+    const selected = getSelectedCells();
+    if (selected.length === 0) return;
+    pushUndo();
+    selected.forEach((s) => {
+      if (!s.cell.skipped) s.cell.text = "";
+    });
+    saveState();
+    renderGridCells();
+    syncInspector();
+  }
+  document.getElementById("btn-clear-sel").addEventListener("click", clearSelectedText);
+
+  // =========================================================
+  // TABS & EDIT INSPECTOR EVENTS
+  // =========================================================
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-body").forEach((t) => t.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  const editTextArea = document.getElementById("edit-text");
+  editTextArea.addEventListener("focus", () => {
+    textUndoCommitted = false;
+  });
+  editTextArea.addEventListener("input", () => {
+    commitLiveTextChange(editTextArea.value);
+  });
+
+  document.getElementById("btn-apply-text").addEventListener("click", () => {
+    const selected = getSelectedCells();
+    if (selected.length === 0) return;
+    pushUndo();
+    const val = editTextArea.value;
+    selected.forEach((s) => {
+      if (!s.cell.skipped) s.cell.text = val;
+    });
+    saveState();
+    renderGridCells();
+    syncInspector();
+    showToast(`Applied text to ${selected.length} stickers`);
+  });
+
+  document.getElementById("btn-insert-date").addEventListener("click", () => {
+    const fmt = document.getElementById("quick-date-fmt").value;
+    const dateStr = formatDateValue(new Date(), fmt);
+    const start = editTextArea.selectionStart ?? editTextArea.value.length;
+    const end = editTextArea.selectionEnd ?? editTextArea.value.length;
+    const nextVal = editTextArea.value.slice(0, start) + dateStr + editTextArea.value.slice(end);
+    editTextArea.value = nextVal;
+    if (selectedIndices.size === 1) {
+      commitLiveTextChange(nextVal);
+    } else {
+      editTextArea.focus();
+    }
+  });
+
+  // Styling controls
+  document.getElementById("style-font").addEventListener("change", (e) => {
+    applyStylePatch({ fontFamily: e.target.value });
+  });
+  document.getElementById("style-size-range").addEventListener("input", (e) => {
+    document.getElementById("style-size").value = e.target.value;
+    applyStylePatch({ fontSizePt: Number(e.target.value) });
+  });
+  document.getElementById("style-size").addEventListener("change", (e) => {
+    const v = Math.max(4.5, Math.min(14, Number(e.target.value) || 7.5));
+    document.getElementById("style-size-range").value = v;
+    applyStylePatch({ fontSizePt: v });
+  });
+  document.getElementById("style-bold").addEventListener("click", () => {
+    const sel = getSelectedCells();
+    if (sel.length) applyStylePatch({ bold: !sel[0].cell.style.bold });
+  });
+  document.getElementById("style-italic").addEventListener("click", () => {
+    const sel = getSelectedCells();
+    if (sel.length) applyStylePatch({ italic: !sel[0].cell.style.italic });
+  });
+  document.getElementById("style-upper").addEventListener("click", () => {
+    const sel = getSelectedCells();
+    if (sel.length) applyStylePatch({ uppercase: !sel[0].cell.style.uppercase });
+  });
+  document.getElementById("style-color").addEventListener("input", (e) => {
+    applyStylePatch({ color: e.target.value });
+  });
+  document.querySelectorAll(".swatch").forEach((sw) => {
+    sw.addEventListener("click", () => applyStylePatch({ color: sw.dataset.color }));
+  });
+  document.getElementById("align-h-group").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (btn) applyStylePatch({ alignH: btn.dataset.val });
+  });
+  document.getElementById("align-v-group").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (btn) applyStylePatch({ alignV: btn.dataset.val });
+  });
+  document.getElementById("style-padding").addEventListener("change", (e) => {
+    const v = Math.max(0.2, Math.min(3.5, Number(e.target.value) || 1.0));
+    applyStylePatch({ paddingMm: v });
+  });
+  document.getElementById("style-lineheight").addEventListener("change", (e) => {
+    const v = Math.max(0.9, Math.min(1.6, Number(e.target.value) || 1.15));
+    applyStylePatch({ lineHeight: v });
+  });
+
+  document.getElementById("btn-apply-style-all").addEventListener("click", () => {
+    const sel = getSelectedCells();
+    if (!sel.length) return;
+    const sampleStyle = { ...sel[0].cell.style };
+    pushUndo();
+    state.pages[currentPageIdx].cells.forEach((c) => {
+      if (!c.skipped) c.style = { ...sampleStyle };
+    });
+    saveState();
+    renderGridCells();
+    showToast("Applied style & logo to all active labels on this page");
+  });
+
+  // Logo Upload (downscales raster images > 512px to save localStorage space)
+  const logoFileInput = document.getElementById("logo-file-input");
+  document.getElementById("btn-upload-logo").addEventListener("click", () => logoFileInput.click());
+  logoFileInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    logoFileInput.value = "";
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (file.type === "image/svg+xml" || dataUrl.length < 45000) {
+        addLogoAndApply(file.name, dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 480;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        addLogoAndApply(file.name, canvas.toDataURL("image/png"));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function addLogoAndApply(name, dataUrl) {
+    const id = "logo_" + Date.now().toString(36);
+    pushUndo();
+    state.logos[id] = { id, name, dataUrl };
+    getSelectedCells().forEach(({ cell }) => {
+      cell.style = { ...cell.style, logoId: id };
+    });
+    saveState();
+    renderGridCells();
+    syncInspector();
+    showToast("Logo uploaded & applied");
+  }
+
+  document.getElementById("logo-pos-group").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (btn) applyStylePatch({ logoPos: btn.dataset.val });
+  });
+  document.getElementById("logo-size").addEventListener("change", (e) => {
+    const v = Math.max(3, Math.min(10.5, Number(e.target.value) || 7.5));
+    applyStylePatch({ logoSizeMm: v });
+  });
+  document.getElementById("btn-remove-logo").addEventListener("click", () => {
+    applyStylePatch({ logoId: null });
+  });
+
+  // =========================================================
+  // BULK FILL TAB LOGIC
+  // =========================================================
+  function getBulkStartSlot() {
+    const mode = document.getElementById("bulk-start-mode").value;
+    if (mode === "selected" && selectedIndices.size > 0) {
+      return Math.min(...Array.from(selectedIndices));
+    }
+    return 0;
+  }
+
+  function runBulkPlacement(items, copySelectedStyle) {
+    if (!items || items.length === 0) {
+      showToast("Nothing to fill", true);
+      return;
+    }
+    const autoAddPages = document.getElementById("bulk-auto-pages").checked;
+    const startIdx = getBulkStartSlot();
+    let styleToApply = null;
+    if (copySelectedStyle) {
+      const sel = getSelectedCells();
+      styleToApply = sel.length ? { ...sel[0].cell.style } : { ...DEFAULT_STYLE };
+    }
+    pushUndo();
+    const res = placeItemsAcrossPages(state.pages, currentPageIdx, startIdx, items, {
+      autoAddPages,
+      styleToApply
+    });
+    saveState();
+    renderAll();
+    const extra = res.skippedCount > 0 ? ` (${res.skippedCount} skipped — enable Auto-add pages)` : "";
+    showToast(`Filled ${res.placed} sticker(s)${extra}`);
+  }
+
+  // 1. Repeat Label
+  document.getElementById("btn-repeat-from-sel").addEventListener("click", () => {
+    const sel = getSelectedCells();
+    if (sel.length) {
+      document.getElementById("bulk-repeat-text").value = sel[0].cell.text;
+    }
+  });
+  document.getElementById("btn-run-repeat").addEventListener("click", () => {
+    const txt = document.getElementById("bulk-repeat-text").value;
+    const count = Math.max(1, Math.min(2000, Number(document.getElementById("bulk-repeat-count").value) || 1));
+    const copyStyle = document.getElementById("bulk-repeat-copy-style").checked;
+    runBulkPlacement(Array(count).fill(txt), copyStyle);
+  });
+  document.getElementById("btn-run-repeat-sheet").addEventListener("click", () => {
+    const txt = document.getElementById("bulk-repeat-text").value;
+    const copyStyle = document.getElementById("bulk-repeat-copy-style").checked;
+    const startIdx = getBulkStartSlot();
+    const page = state.pages[currentPageIdx];
+    let activeCount = 0;
+    for (let i = startIdx; i < LABELS_PER_PAGE; i++) {
+      if (!page.cells[i].skipped) activeCount++;
+    }
+    if (activeCount === 0) {
+      showToast("No active (non-used) slots remaining on this page", true);
+      return;
+    }
+    runBulkPlacement(Array(activeCount).fill(txt), copyStyle);
+  });
+
+  // 2. Paste List / CSV
+  const bulkListText = document.getElementById("bulk-list-text");
+  const bulkListQty = document.getElementById("bulk-list-qty-mode");
+  function updateListPreview() {
+    const items = parseListInput(bulkListText.value, bulkListQty.checked);
+    const pagesNeeded = Math.max(1, Math.ceil(items.length / LABELS_PER_PAGE));
+    document.getElementById("bulk-list-preview").textContent =
+      `${items.length} label(s) queued (~${pagesNeeded} A4 page${pagesNeeded > 1 ? "s" : ""})`;
+  }
+  bulkListText.addEventListener("input", updateListPreview);
+  bulkListQty.addEventListener("change", updateListPreview);
+
+  const csvFileInput = document.getElementById("csv-file-input");
+  document.getElementById("btn-upload-csv").addEventListener("click", () => csvFileInput.click());
+  csvFileInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    csvFileInput.value = "";
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rows = parseCsvRows(String(reader.result || ""));
+      // Format CSV rows cleanly as line-per-sticker (if >1 col and not qty mode, join with ' | ')
+      const formatted = rows
+        .filter((r) => r.some((c) => c.trim() !== ""))
+        .map((r) => (r.length > 1 ? r.map((x) => x.trim()).join(bulkListQty.checked ? ", " : " | ") : r[0].trim()));
+      bulkListText.value = formatted.join("\n");
+      updateListPreview();
+      showToast(`Loaded ${formatted.length} rows from ${file.name}`);
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("btn-run-list").addEventListener("click", () => {
+    const items = parseListInput(bulkListText.value, bulkListQty.checked);
+    runBulkPlacement(items, false);
+  });
+
+  // 3. Auto-Sequence & Date Generator
+  let seqMode = "number";
+  const dseqStartInput = document.getElementById("dseq-start");
+  dseqStartInput.value = formatDateValue(new Date(), "YYYY-MM-DD");
+
+  document.getElementById("seq-mode-group").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    seqMode = btn.dataset.val;
+    setBtnGroupActive("seq-mode-group", seqMode);
+    document.getElementById("seq-number-fields").style.display = seqMode === "number" ? "flex" : "none";
+    document.getElementById("seq-date-fields").style.display = seqMode === "date" ? "flex" : "none";
+    updateSeqPreview();
+  });
+
+  function buildSequenceItems() {
+    if (seqMode === "number") {
+      return generateNumberSequence({
+        prefix: document.getElementById("seq-prefix").value,
+        suffix: document.getElementById("seq-suffix").value,
+        start: document.getElementById("seq-start").value,
+        step: document.getElementById("seq-step").value,
+        pad: document.getElementById("seq-pad").value,
+        count: document.getElementById("seq-count").value,
+        line2: document.getElementById("seq-line2").value
+      });
+    }
+    return generateDateSequence({
+      startDate: document.getElementById("dseq-start").value,
+      fmt: document.getElementById("dseq-fmt").value,
+      step: document.getElementById("dseq-step").value,
+      unit: document.getElementById("dseq-unit").value,
+      prefix: document.getElementById("dseq-prefix").value,
+      suffix: document.getElementById("dseq-suffix").value,
+      count: document.getElementById("dseq-count").value,
+      repeat: document.getElementById("dseq-repeat").value,
+      line2: document.getElementById("dseq-line2").value
+    });
+  }
+
+  function updateSeqPreview() {
+    const items = buildSequenceItems();
+    const sample = items.slice(0, 3).map((x) => x.replace(/\n/g, " / ")).join(", ");
+    document.getElementById("seq-preview").textContent =
+      `Preview (${items.length} labels): ${sample}${items.length > 3 ? " …" : ""}`;
+  }
+
+  ["seq-prefix", "seq-suffix", "seq-start", "seq-step", "seq-pad", "seq-count", "seq-line2",
+   "dseq-start", "dseq-fmt", "dseq-step", "dseq-unit", "dseq-prefix", "dseq-suffix", "dseq-count", "dseq-repeat", "dseq-line2"
+  ].forEach((id) => {
+    document.getElementById(id).addEventListener("input", updateSeqPreview);
+    document.getElementById(id).addEventListener("change", updateSeqPreview);
+  });
+
+  document.getElementById("btn-run-seq").addEventListener("click", () => {
+    runBulkPlacement(buildSequenceItems(), false);
+  });
+
+  // =========================================================
+  // CALIBRATION TAB EVENTS
+  // =========================================================
+  const calInputsMap = {
+    "cal-offset-x": "offsetXMm",
+    "cal-offset-y": "offsetYMm",
+    "cal-top": "topMarginMm",
+    "cal-left": "leftMarginMm",
+    "cal-w": "labelWidthMm",
+    "cal-h": "labelHeightMm",
+    "cal-hgap": "hGapMm",
+    "cal-vgap": "vGapMm"
+  };
+
+  Object.keys(calInputsMap).forEach((domId) => {
+    const key = calInputsMap[domId];
+    document.getElementById(domId).addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      if (isNaN(val)) return;
+      state.calibration[key] = val;
+      saveState();
+      applyCalibrationCssVars();
+      syncCalibrationPanel();
+    });
+  });
+
+  document.getElementById("btn-reset-cal").addEventListener("click", () => {
+    pushUndo();
+    state.calibration = { ...DEFAULT_CALIBRATION };
+    saveState();
+    renderAll();
+    showToast("Calibration reset to Oddy ST-84 defaults");
+  });
+
+  // =========================================================
+  // TEMPLATES & FILE MENU
+  // =========================================================
+  const tplDropdown = document.getElementById("tpl-dropdown");
+  document.getElementById("btn-tpl-menu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    renderSavedTemplatesMenu();
+    tplDropdown.classList.toggle("open");
+  });
+  window.addEventListener("click", () => tplDropdown.classList.remove("open"));
+
+  function loadTemplatesMap() {
+    try {
+      return JSON.parse(localStorage.getItem(TEMPLATES_KEY) || "{}") || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function renderSavedTemplatesMenu() {
+    const listEl = document.getElementById("saved-tpl-list");
+    listEl.innerHTML = "";
+    const map = loadTemplatesMap();
+    const names = Object.keys(map);
+    if (names.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "padding:4px 10px; font-size:11px; color:var(--text-muted);";
+      empty.textContent = "No saved templates yet";
+      listEl.appendChild(empty);
+      return;
+    }
+    names.forEach((name) => {
+      const row = document.createElement("div");
+      row.className = "tpl-row";
+      const loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "tpl-load";
+      loadBtn.textContent = name;
+      loadBtn.addEventListener("click", () => {
+        pushUndo();
+        state = sanitizeState(map[name]);
+        currentPageIdx = 0;
+        selectedIndices = new Set([0]);
+        saveState();
+        renderAll();
+        tplDropdown.classList.remove("open");
+        showToast(`Loaded template "${name}"`);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "tpl-del";
+      delBtn.textContent = "✕";
+      delBtn.title = "Delete template";
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextMap = loadTemplatesMap();
+        delete nextMap[name];
+        localStorage.setItem(TEMPLATES_KEY, JSON.stringify(nextMap));
+        renderSavedTemplatesMenu();
+      });
+
+      row.appendChild(loadBtn);
+      row.appendChild(delBtn);
+      listEl.appendChild(row);
+    });
+  }
+
+  document.getElementById("menu-save-tpl").addEventListener("click", () => {
+    const name = prompt("Template name (saved in this browser):");
+    if (!name || !name.trim()) return;
+    const map = loadTemplatesMap();
+    map[name.trim()] = cloneState(state);
+    try {
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(map));
+      showToast(`Saved template "${name.trim()}"`);
+    } catch {
+      showToast("Browser storage full — export JSON instead.", true);
+    }
+  });
+
+  document.getElementById("menu-export-json").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `oddy-st84-stickers-${formatDateValue(new Date(), "YYYY-MM-DD")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Exported JSON template");
+  });
+
+  const importJsonInput = document.getElementById("import-json-input");
+  document.getElementById("menu-import-json").addEventListener("click", () => importJsonInput.click());
+  importJsonInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    importJsonInput.value = "";
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        pushUndo();
+        state = sanitizeState(parsed);
+        currentPageIdx = 0;
+        selectedIndices = new Set([0]);
+        saveState();
+        renderAll();
+        showToast("Imported JSON sheet");
+      } catch {
+        showToast("Invalid JSON file", true);
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("menu-clear-page").addEventListener("click", () => {
+    pushUndo();
+    state.pages[currentPageIdx] = createEmptyPage();
+    saveState();
+    renderAll();
+    showToast(`Cleared Page ${currentPageIdx + 1}`);
+  });
+
+  document.getElementById("menu-reset-all").addEventListener("click", () => {
+    if (!confirm("Reset all pages, logos, and calibration to Oddy ST-84 defaults?")) return;
+    pushUndo();
+    state = createInitialState();
+    currentPageIdx = 0;
+    selectedIndices = new Set([0]);
+    saveState();
+    renderAll();
+    showToast("Reset complete");
+  });
+
+  // =========================================================
+  // PRINT & TEST ALIGNMENT GRID ENGINE
+  // =========================================================
+  let printingTestGrid = false;
+
+  function buildPrintDom() {
+    printRootEl.innerHTML = "";
+    const cal = state.calibration;
+
+    if (printingTestGrid) {
+      document.body.classList.add("printing-test-grid");
+      const sheet = document.createElement("div");
+      sheet.className = "print-sheet";
+
+      const ruler = document.createElement("div");
+      ruler.className = "test-ruler-bar";
+      ruler.innerHTML = `<div class="test-ruler-line"></div><div>50 mm scale check (Print at 100% / No Scaling)</div>`;
+      sheet.appendChild(ruler);
+
+      const grid = document.createElement("div");
+      grid.className = "print-grid";
+      for (let i = 0; i < LABELS_PER_PAGE; i++) {
+        const r = Math.floor(i / COLS) + 1;
+        const c = (i % COLS) + 1;
+        const cell = document.createElement("div");
+        cell.className = "print-cell";
+        cell.innerHTML =
+          `<div class="test-crosshair-h"></div><div class="test-crosshair-v"></div>` +
+          `<span class="test-cell-label">R${r}C${c}</span>`;
+        grid.appendChild(cell);
+      }
+      sheet.appendChild(grid);
+
+      const footer = document.createElement("div");
+      footer.className = "test-footer-note";
+      footer.textContent =
+        `Oddy ST-84 Alignment Test · Top ${cal.topMarginMm}mm, Left ${cal.leftMarginMm}mm, ` +
+        `Label ${cal.labelWidthMm}×${cal.labelHeightMm}mm, Gaps ${cal.hGapMm}/${cal.vGapMm}mm, ` +
+        `Offset X:${cal.offsetXMm}mm Y:${cal.offsetYMm}mm`;
+      sheet.appendChild(footer);
+
+      printRootEl.appendChild(sheet);
+      return;
+    }
+
+    document.body.classList.remove("printing-test-grid");
+    const scope = document.getElementById("print-scope-select").value;
+    const pagesToPrint = scope === "current" ? [state.pages[currentPageIdx]] : state.pages;
+
+    pagesToPrint.forEach((page) => {
+      const sheet = document.createElement("div");
+      sheet.className = "print-sheet";
+      const grid = document.createElement("div");
+      grid.className = "print-grid";
+
+      for (let i = 0; i < LABELS_PER_PAGE; i++) {
+        const cellData = page.cells[i];
+        const printCell = document.createElement("div");
+        printCell.className = "print-cell";
+        if (!cellData.skipped && (cellData.text || cellData.style.logoId)) {
+          const inner = document.createElement("div");
+          renderCellContent(inner, cellData, cal);
+          printCell.appendChild(inner);
+        }
+        grid.appendChild(printCell);
+      }
+
+      sheet.appendChild(grid);
+      printRootEl.appendChild(sheet);
+    });
+  }
+
+  window.addEventListener("beforeprint", buildPrintDom);
+  window.addEventListener("afterprint", () => {
+    printingTestGrid = false;
+    document.body.classList.remove("printing-test-grid");
+    printRootEl.innerHTML = "";
+  });
+
+  function triggerPrint(isTestGrid) {
+    closeInlineEditor(true);
+    printingTestGrid = Boolean(isTestGrid);
+    buildPrintDom();
+    window.print();
+  }
+
+  document.getElementById("btn-print").addEventListener("click", () => triggerPrint(false));
+  document.getElementById("btn-print-test").addEventListener("click", () => triggerPrint(true));
+  document.getElementById("btn-cal-test-print").addEventListener("click", () => triggerPrint(true));
+
+  // Expose pure helpers on window for optional test verification
+  window.__ST84 = {
+    computeCalibrationMetrics,
+    formatDateValue,
+    generateNumberSequence,
+    generateDateSequence,
+    parseCsvRows,
+    parseListInput,
+    placeItemsAcrossPages,
+    createEmptyPage
+  };
+
+  // =========================================================
+  // BOOTSTRAP
+  // =========================================================
+  buildGridChrome();
+  renderAll();
+  updateSeqPreview();
+  updateListPreview();
+  updateUndoRedoButtons();
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
