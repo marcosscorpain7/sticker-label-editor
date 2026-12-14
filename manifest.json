@@ -1,7 +1,7 @@
 {
-  "name": "Oddy ST-84 Label Studio",
-  "short_name": "ST-84 Labels",
-  "description": "Interactive A4 sticker sheet editor and printer for Oddy ST-84 (84 labels/sheet).",
+  "name": "Lovely Aluminium — Label Studio",
+  "short_name": "Lovely Aluminium",
+  "description": "Custom A4 sticker label editor and printer for Lovely Aluminium (84 labels/sheet).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Interactive A4 sticker sheet editor and printer for Oddy ST-84 (84 labels/sheet, 46x11 mm) with bulk fill, sequences, logos, and printer calibration.">
+<meta name="description" content="Lovely Aluminium — Custom A4 sticker label editor and printer (84 labels/sheet) with bulk fill, sequences, logos, and printer calibration.">
 <meta name="theme-color" content="#2563eb">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.json">
-<title>Oddy ST-84 Label Studio (46×11 mm · 84/Sheet A4)</title>
+<title>Lovely Aluminium — Label Studio</title>
 <style>
   :root {
     --bg-app: #eef1f5;
@@ -443,7 +443,7 @@
     overflow: hidden;
   }
 
-  /* Screen-only Oddy branding marks mirroring the physical sticker sheet */
+  /* Screen-only Lovely Aluminium sheet header/footer marks */
   .sheet-watermark-top {
     position: absolute;
     top: 4.5mm;
@@ -453,8 +453,8 @@
     justify-content: space-between;
     align-items: center;
     font-size: 7.5pt;
-    color: #dc2626;
-    opacity: 0.65;
+    color: #475569;
+    opacity: 0.72;
     pointer-events: none;
   }
   .sheet-watermark-bottom {
@@ -466,8 +466,8 @@
     justify-content: space-between;
     align-items: center;
     font-size: 7.5pt;
-    color: #dc2626;
-    opacity: 0.65;
+    color: #475569;
+    opacity: 0.72;
     pointer-events: none;
   }
 
@@ -1034,10 +1034,10 @@
   <!-- TOP TOOLBAR -->
   <header class="toolbar">
     <div class="brand">
-      <span class="brand-badge">ST-84</span>
+      <span class="brand-badge">LA</span>
       <div>
-        <div class="brand-title">Oddy ST-84 Label Studio</div>
-        <div class="brand-sub">A4 · 46 × 11 mm · 84 Labels/Sheet</div>
+        <div class="brand-title">Lovely Aluminium</div>
+        <div class="brand-sub">Label Studio · A4 84-Up</div>
       </div>
     </div>
 
@@ -1131,13 +1131,13 @@
 
           <div class="a4-sheet" id="a4-sheet">
             <div class="sheet-watermark-top">
-              <span>Laser, Inkjet &amp; Copier Label ST-84 A4 &nbsp;&nbsp; 46mm × 11mm × 84</span>
-              <span style="font-weight:700;">Oddy®</span>
+              <span>Lovely Aluminium · Label Print Sheet (A4 · 84-Up)</span>
+              <span style="font-weight:700; letter-spacing:0.06em;">LOVELY ALUMINIUM</span>
             </div>
             <div class="label-grid" id="label-grid"></div>
             <div class="sheet-watermark-bottom">
-              <span>www.oddyindia.com</span>
-              <span style="font-weight:600;">ST-84 A4</span>
+              <span>Internal Label Utility</span>
+              <span style="font-weight:600;">A4 · 4 × 21 Grid</span>
             </div>
           </div>
         </div>
@@ -1341,7 +1341,7 @@
           </div>
           <input type="file" id="csv-file-input" accept=".csv,.txt,text/csv,text/plain" style="display:none">
           <div class="field">
-            <textarea class="input" id="bulk-list-text" rows="4" placeholder="One label per line. Use | or \n for multi-line inside one sticker.&#10;Example:&#10;Item A | ₹120&#10;Item B | ₹250"></textarea>
+            <textarea class="input" id="bulk-list-text" rows="4" placeholder="One label per line. Use | or \n for multi-line inside one sticker.&#10;Example:&#10;LA-101 | Section 40mm&#10;LA-102 | Anodized Silver"></textarea>
           </div>
           <label class="checkbox-row">
             <input type="checkbox" id="bulk-list-qty-mode">
@@ -1362,7 +1362,7 @@
           <!-- Number Sequence Inputs -->
           <div id="seq-number-fields" style="display:flex; flex-direction:column; gap:8px;">
             <div class="field-grid-2">
-              <div class="field"><label>Prefix</label><input type="text" class="input" id="seq-prefix" value="SKU-"></div>
+              <div class="field"><label>Prefix</label><input type="text" class="input" id="seq-prefix" value="LA-"></div>
               <div class="field"><label>Suffix</label><input type="text" class="input" id="seq-suffix" value=""></div>
             </div>
             <div class="field-grid-3">
@@ -1372,7 +1372,7 @@
             </div>
             <div class="field-grid-2">
               <div class="field"><label>Total Labels</label><input type="number" class="input" id="seq-count" min="1" max="2000" value="84"></div>
-              <div class="field"><label>2nd Line (optional)</label><input type="text" class="input" id="seq-line2" placeholder="e.g. Batch 2026"></div>
+              <div class="field"><label>2nd Line (optional)</label><input type="text" class="input" id="seq-line2" placeholder="e.g. Lovely Aluminium"></div>
             </div>
           </div>
 
@@ -1412,7 +1412,7 @@
             </div>
           </div>
 
-          <div class="preview-box" id="seq-preview">Preview: SKU-001, SKU-002, SKU-003…</div>
+          <div class="preview-box" id="seq-preview">Preview: LA-001, LA-002, LA-003…</div>
           <button class="btn btn-primary btn-sm" id="btn-run-seq">Generate &amp; Fill</button>
         </div>
       </div>
@@ -1437,7 +1437,7 @@
         </div>
 
         <div class="panel-card">
-          <div class="card-title">Oddy ST-84 Sheet Dimensions (mm)</div>
+          <div class="card-title">Sheet Dimensions (mm)</div>
           <div class="field-grid-2">
             <div class="field">
               <label>Top Margin</label>
@@ -1473,7 +1473,7 @@
           <ol style="margin:0; padding-left:18px; font-size:12px; color:var(--text-muted); line-height:1.5;">
             <li>Click <strong>Print Test Alignment Grid</strong> below and print onto <strong>plain A4 paper</strong>.</li>
             <li>In the browser print dialog, set Paper: <strong>A4</strong>, Scale: <strong>100% / Actual Size</strong>, Margins: <strong>None</strong>.</li>
-            <li>Verify the top ruler bar measures <strong>50 mm</strong>, then hold the test printout behind your Oddy ST-84 sheet against light and adjust Offset X/Y if needed.</li>
+            <li>Verify the top ruler bar measures <strong>50 mm</strong>, then hold the test printout behind your sticker sheet against light and adjust Offset X/Y if needed.</li>
           </ol>
           <button class="btn btn-primary" id="btn-cal-test-print">Print Test Alignment Grid</button>
         </div>
@@ -2922,17 +2922,27 @@
     state.calibration = { ...DEFAULT_CALIBRATION };
     saveState();
     renderAll();
-    showToast("Calibration reset to Oddy ST-84 defaults");
+    showToast("Calibration reset to saved defaults");
   });
 
   // =========================================================
   // TEMPLATES & FILE MENU
   // =========================================================
   const tplDropdown = document.getElementById("tpl-dropdown");
+  const tplMenu = tplDropdown.querySelector(".dropdown-menu");
   document.getElementById("btn-tpl-menu").addEventListener("click", (e) => {
     e.stopPropagation();
     renderSavedTemplatesMenu();
+    const isOpening = !tplDropdown.classList.contains("open");
     tplDropdown.classList.toggle("open");
+    if (isOpening) {
+      tplMenu.style.left = "";
+      tplMenu.style.right = "";
+      if (tplMenu.getBoundingClientRect().left < 6) {
+        tplMenu.style.left = "0";
+        tplMenu.style.right = "auto";
+      }
+    }
   });
   window.addEventListener("click", () => tplDropdown.classList.remove("open"));
 
@@ -3011,7 +3021,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `oddy-st84-stickers-${formatDateValue(new Date(), "YYYY-MM-DD")}.json`;
+    a.download = `lovely-aluminium-labels-${formatDateValue(new Date(), "YYYY-MM-DD")}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast("Exported JSON template");
@@ -3050,7 +3060,7 @@
   });
 
   document.getElementById("menu-reset-all").addEventListener("click", () => {
-    if (!confirm("Reset all pages, logos, and calibration to Oddy ST-84 defaults?")) return;
+    if (!confirm("Reset all pages, logos, and calibration to Lovely Aluminium defaults?")) return;
     pushUndo();
     state = createInitialState();
     currentPageIdx = 0;
@@ -3096,7 +3106,7 @@
       const footer = document.createElement("div");
       footer.className = "test-footer-note";
       footer.textContent =
-        `Oddy ST-84 Alignment Test · Top ${cal.topMarginMm}mm, Left ${cal.leftMarginMm}mm, ` +
+        `Lovely Aluminium Alignment Test · Top ${cal.topMarginMm}mm, Left ${cal.leftMarginMm}mm, ` +
         `Label ${cal.labelWidthMm}×${cal.labelHeightMm}mm, Gaps ${cal.hGapMm}/${cal.vGapMm}mm, ` +
         `Offset X:${cal.offsetXMm}mm Y:${cal.offsetYMm}mm`;
       sheet.appendChild(footer);

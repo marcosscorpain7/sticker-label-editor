@@ -1,4 +1,4 @@
-const CACHE_NAME = "st84-studio-v1";
+const CACHE_NAME = "lovely-aluminium-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
